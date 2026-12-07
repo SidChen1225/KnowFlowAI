@@ -1,0 +1,57 @@
+spring:
+  main:
+    banner-mode: off
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/knowflow_test}
+    username: ${TEST_DB_USERNAME:knowflow}
+    password: ${TEST_DB_PASSWORD:knowflow_pg_dev_2026}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: KnowFlowTestHikariPool
+      maximum-pool-size: 4
+      minimum-idle: 1
+
+knowflow:
+  invitation:
+    expose-token: true
+  file-storage:
+    root: ./target/test-uploads
+  # Tests must be deterministic even when the developer's local .env points at
+  # a real provider. Integration tests explicitly use local providers.
+  embedding:
+    provider: local
+    model: local-hash-768
+    base-url: ""
+    api-key: ""
+  chat:
+    provider: local
+    model: local-extractive
+    base-url: ""
+    api-key: ""
+  rerank:
+    provider: local
+    model: local-lexical
+    base-url: ""
+    api-key: ""
+  processing:
+    # Existing tests keep the original database worker. Rabbit-specific tests
+    # override this to rabbit with @ActiveProfiles("test-rabbit").
+    transport: database
+    worker-interval-ms: 500
+    max-attempts: 1
+  security:
+    jwt:
+      # Test-only 32-byte key. It must never be used outside the test profile.
+      secret: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+
+management:
+  health:
+    rabbit:
+      enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.knowflow: INFO
+    org.springframework.jdbc.core: WARN
+    org.flywaydb: INFO

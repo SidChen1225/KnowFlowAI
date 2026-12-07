@@ -1,0 +1,13 @@
+target/
+.idea/
+*.iml
+*.ipr
+*.iws
+.env
+.env.local
+logs/
+*.log
+.vscode/
+.DS_Store
+uploads/
+data/

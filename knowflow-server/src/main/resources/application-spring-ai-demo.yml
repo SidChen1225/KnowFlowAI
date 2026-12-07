@@ -1,0 +1,15 @@
+# Isolated Phase 1 demo profile.
+# The application's production ChatProvider remains legacy; this profile only
+# loads the Spring AI demo beans and the /internal/spring-ai/demo endpoint.
+spring:
+  ai:
+    # The demo builds OpenAiChatModel explicitly so it can reuse KnowFlow's
+    # existing HTTP proxy. Disable Spring AI auto-configuration to avoid a
+    # second ChatModel/ChatClient bean.
+    model:
+      chat: none
+      embedding: none
+
+knowflow:
+  spring-ai-demo:
+    enabled: true

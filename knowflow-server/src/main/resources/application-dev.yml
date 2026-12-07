@@ -1,0 +1,44 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/knowflow}
+    username: ${DB_USERNAME:knowflow}
+    password: ${DB_PASSWORD:knowflow_pg_dev_2026}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: KnowFlowHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+      idle-timeout: 300000
+      max-lifetime: 1800000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      # 6380 avoids colliding with an existing local Redis on this machine.
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:knowflow_redis_dev_2026}
+      database: ${REDIS_DATABASE:1}
+      timeout: 3s
+      connect-timeout: 3s
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.knowflow: DEBUG
+    org.springframework.jdbc.core: DEBUG
+    org.flywaydb: INFO
+
+springdoc:
+  swagger-ui:
+    enabled: true
+  api-docs:
+    enabled: true
+
+knowflow:
+  invitation:
+    # Development convenience until an email provider is integrated.
+    expose-token: true

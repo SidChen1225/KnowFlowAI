@@ -1,0 +1,11 @@
+﻿const CDP='http://127.0.0.1:9222';
+const t=(await (await fetch(CDP+'/json/list')).json()).find(x=>x.type==='page');
+const ws=new WebSocket(t.webSocketDebuggerUrl);let id=1;const p=new Map();
+ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&p.has(m.id)){const w=p.get(m.id);p.delete(m.id);m.error?w.reject(new Error(JSON.stringify(m.error))):w.resolve(m.result)}};
+await new Promise((res,rej)=>{ws.onopen=res;ws.onerror=rej});
+const send=(method,params={})=>new Promise((res,rej)=>{const i=id++;p.set(i,{resolve:res,reject:rej});ws.send(JSON.stringify({id:i,method,params}))});
+await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1200,deviceScaleFactor:1,mobile:false});
+await send('Page.navigate',{url:'http://localhost:5173/members'});await new Promise(r=>setTimeout(r,2200));
+await send('Runtime.evaluate',{expression:'window.scrollTo(0, document.body.scrollHeight)',returnByValue:true});await new Promise(r=>setTimeout(r,700));
+const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true});const fs=await import('node:fs');fs.writeFileSync('target/p71-members-clean.png',Buffer.from(shot.data,'base64'));
+ws.close();

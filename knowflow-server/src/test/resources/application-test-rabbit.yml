@@ -1,0 +1,46 @@
+spring:
+  datasource:
+    # Rabbit tests use a dedicated database so a cached database-mode test
+    # context cannot consume tasks created by this context.
+    url: ${TEST_RABBIT_DB_URL:jdbc:postgresql://localhost:5432/knowflow_rabbit_test}
+    username: ${TEST_DB_USERNAME:knowflow}
+    password: ${TEST_DB_PASSWORD:knowflow_pg_dev_2026}
+  rabbitmq:
+    host: ${TEST_RABBITMQ_HOST:localhost}
+    port: ${TEST_RABBITMQ_PORT:5672}
+    username: ${TEST_RABBITMQ_USER:knowflow}
+    password: ${TEST_RABBITMQ_PASSWORD:knowflow_rabbit_dev_2026}
+    virtual-host: ${TEST_RABBITMQ_VHOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 1
+        concurrency: 1
+        max-concurrency: 2
+        default-requeue-rejected: false
+        missing-queues-fatal: false
+        retry:
+          enabled: false
+
+knowflow:
+  processing:
+    transport: rabbit
+    worker-interval-ms: 500
+    max-attempts: 2
+    stale-lock-timeout: 10s
+    rabbit:
+      dispatch-interval-ms: 250
+      dispatch-batch-size: 10
+      dispatch-lease: 10s
+      confirm-timeout: 3s
+      publish-backoff-base: 200ms
+      publish-backoff-max: 2s
+      republish-after: 5s
+
+logging:
+  level:
+    com.knowflow.document: INFO

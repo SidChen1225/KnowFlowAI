@@ -1,0 +1,8 @@
+{
+  "tenant": 21,
+  "ownerEmail": "p71close_owner_e7ynyd@example.com",
+  "adminEmail": "p71close_admin_e7ynyd@example.com",
+  "keyId": 3,
+  "keySecret": "kf_h8mlgNTVhgpi5fGUAjDuKCZh8G5bhtj-SeSaWUxzNU8FfcDAEBrPUPGwUEco6i4t",
+  "keyExpiresAt": "2026-12-13T02:01:08.796+08:00"
+}

@@ -1,0 +1,9 @@
+{
+  "tenant": 23,
+  "ownerEmail": "p72owner_e8mnbm@example.com",
+  "memberEmail": "p72member_e8mnbm@example.com",
+  "memberRowId": 30,
+  "departmentId": 3,
+  "kbId": 6,
+  "kbName": "Quality Policy KB"
+}
