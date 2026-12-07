@@ -22,6 +22,8 @@ public class ChatSource extends BaseEntity {
     private Long knowledgeBaseId;
     private Long documentId;
     private Long chunkId;
+    private Long documentGroupId;
+    private Integer documentVersionNumber;
     private String documentName;
     private Integer pageNumber;
     private String contentSnippet;

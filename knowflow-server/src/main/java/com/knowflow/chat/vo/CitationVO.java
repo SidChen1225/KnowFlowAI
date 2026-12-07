@@ -9,6 +9,8 @@ public record CitationVO(
         String page,
         String vectorScore,
         String rerankScore,
-        String snippet
+        String snippet,
+        Long documentGroupId,
+        Integer versionNumber
 ) {
 }

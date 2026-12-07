@@ -89,11 +89,16 @@ public class RagRetriever {
                        c.content,
                        d.file_name AS document_name,
                        kb.name AS kb_name,
+                       g.id AS document_group_id,
+                       d.version_number AS version_number,
                        similarity(c.content, :question) AS score
                 FROM document_chunk c
                 JOIN document d
                   ON d.id = c.document_id
                  AND d.tenant_id = c.tenant_id
+                JOIN document_group g
+                  ON g.id = d.document_group_id
+                 AND g.tenant_id = d.tenant_id
                 JOIN knowledge_base kb
                   ON kb.id = c.knowledge_base_id
                  AND kb.tenant_id = c.tenant_id
@@ -103,6 +108,11 @@ public class RagRetriever {
                   AND c.embedding_dimension = :embeddingDimension
                   AND c.embedding_status = 'READY'
                   AND d.status = 'COMPLETED'
+                  AND d.lifecycle_status = 'PUBLISHED'
+                  AND d.deleted_at IS NULL
+                  AND g.deleted_at IS NULL
+                  AND g.current_published_version_id = d.id
+                  AND (d.expires_at IS NULL OR d.expires_at > now())
                   AND kb.status = 'READY'
                   AND similarity(c.content, :question) >= :minScore
                 ORDER BY score DESC, c.id
@@ -116,11 +126,16 @@ public class RagRetriever {
                        c.content,
                        d.file_name AS document_name,
                        kb.name AS kb_name,
+                       g.id AS document_group_id,
+                       d.version_number AS version_number,
                        1 - (c.embedding <=> CAST(:vector AS vector)) AS score
                 FROM document_chunk c
                 JOIN document d
                   ON d.id = c.document_id
                  AND d.tenant_id = c.tenant_id
+                JOIN document_group g
+                  ON g.id = d.document_group_id
+                 AND g.tenant_id = d.tenant_id
                 JOIN knowledge_base kb
                   ON kb.id = c.knowledge_base_id
                  AND kb.tenant_id = c.tenant_id
@@ -131,6 +146,11 @@ public class RagRetriever {
                   AND c.embedding_status = 'READY'
                   AND c.embedding IS NOT NULL
                   AND d.status = 'COMPLETED'
+                  AND d.lifecycle_status = 'PUBLISHED'
+                  AND d.deleted_at IS NULL
+                  AND g.deleted_at IS NULL
+                  AND g.current_published_version_id = d.id
+                  AND (d.expires_at IS NULL OR d.expires_at > now())
                   AND kb.status = 'READY'
                   AND 1 - (c.embedding <=> CAST(:vector AS vector)) >= :minScore
                 ORDER BY c.embedding <=> CAST(:vector AS vector)
@@ -146,7 +166,9 @@ public class RagRetriever {
                 rs.getString("content"),
                 rs.getString("document_name"),
                 rs.getString("kb_name"),
-                clamp(rs.getDouble("score"))
+                clamp(rs.getDouble("score")),
+                (Long) rs.getObject("document_group_id"),
+                (Integer) rs.getObject("version_number")
         ));
 
         String filter = "tenant_id=" + tenantId

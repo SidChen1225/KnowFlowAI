@@ -287,6 +287,8 @@ public class ChatStreamService {
             source.setKnowledgeBaseId(chunk.knowledgeBaseId());
             source.setDocumentId(chunk.documentId());
             source.setChunkId(chunk.chunkId());
+            source.setDocumentGroupId(chunk.documentGroupId());
+            source.setDocumentVersionNumber(chunk.versionNumber());
             source.setDocumentName(chunk.documentName());
             source.setPageNumber(chunk.pageNumber());
             String snippet = chunk.content().replaceAll("\\s+", " ").trim();
@@ -355,7 +357,9 @@ public class ChatStreamService {
                     chunk.pageNumber() == null ? "" : String.valueOf(chunk.pageNumber()),
                     String.format("%.4f", ranked.vectorScore()),
                     reranked ? String.format("%.4f", ranked.rerankScore()) : "",
-                    snippet
+                    snippet,
+                    chunk.documentGroupId(),
+                    chunk.versionNumber()
             ));
             index++;
         }

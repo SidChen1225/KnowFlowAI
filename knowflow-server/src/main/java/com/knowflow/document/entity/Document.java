@@ -31,6 +31,16 @@ public class Document extends BaseEntity {
     private String checksumSha256;
     private DocumentStatus status;
     private DocumentStage currentStage;
+    private Long documentGroupId;
+    private Integer versionNumber;
+    private String lifecycleStatus;
+    private Integer lockVersion;
+    private OffsetDateTime submittedAt;
+    private OffsetDateTime approvedAt;
+    private OffsetDateTime publishedAt;
+    private OffsetDateTime expiresAt;
+    private OffsetDateTime archivedAt;
+    private OffsetDateTime deletedAt;
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private Integer pageCount;
 

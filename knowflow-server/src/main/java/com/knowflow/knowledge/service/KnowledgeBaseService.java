@@ -230,6 +230,12 @@ public class KnowledgeBaseService {
         if (reindexJobMapper.selectActive(context.tenantId(), id) != null) {
             throw new BusinessException(ErrorCode.CONFLICT, "知识库正在执行向量迁移，不能重建索引");
         }
+        if (documentMapper.countPublishedByKnowledgeBase(id, context.tenantId()) > 0) {
+            throw new BusinessException(
+                    ErrorCode.CONFLICT,
+                    "知识库存在已发布版本，旧 reindex 会删除 Chunk，已禁用；请使用后续版本化重建流程"
+            );
+        }
         if (!embeddingProvider.model().equals(kb.getEmbeddingModel())
                 || kb.getEmbeddingDimension() == null
                 || embeddingProvider.dimension() != kb.getEmbeddingDimension()) {

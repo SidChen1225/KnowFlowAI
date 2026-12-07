@@ -24,6 +24,10 @@ public record DocumentVO(
         Long createdBy,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
-        OffsetDateTime processedAt
+        OffsetDateTime processedAt,
+        Long documentGroupId,
+        Integer versionNumber,
+        String lifecycleStatus,
+        boolean currentPublished
 ) {
 }

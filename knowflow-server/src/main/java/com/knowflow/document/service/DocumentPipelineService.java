@@ -7,11 +7,13 @@ import com.knowflow.document.chunk.TextChunk;
 import com.knowflow.document.chunk.TextChunker;
 import com.knowflow.document.entity.Document;
 import com.knowflow.document.entity.DocumentChunk;
+import com.knowflow.document.entity.DocumentGroup;
 import com.knowflow.document.entity.DocumentTask;
 import com.knowflow.document.enums.DocumentStage;
 import com.knowflow.document.enums.DocumentStatus;
 import com.knowflow.document.enums.DocumentTaskStatus;
 import com.knowflow.document.mapper.DocumentChunkMapper;
+import com.knowflow.document.mapper.DocumentGroupMapper;
 import com.knowflow.document.mapper.DocumentMapper;
 import com.knowflow.document.mapper.DocumentTaskMapper;
 import com.knowflow.document.parser.DocumentParserRegistry;
@@ -40,9 +42,11 @@ import java.util.List;
 public class DocumentPipelineService {
 
     private final DocumentMapper documentMapper;
+    private final DocumentGroupMapper groupMapper;
     private final DocumentChunkMapper chunkMapper;
     private final DocumentTaskMapper taskMapper;
     private final KnowledgeBaseMapper knowledgeBaseMapper;
+    private final DocumentLifecycleService lifecycleService;
     private final StorageService storageService;
     private final DocumentParserRegistry parserRegistry;
     private final TextChunker textChunker;
@@ -180,6 +184,14 @@ public class DocumentPipelineService {
         document.setErrorMessage(null);
         document.setProcessedAt(OffsetDateTime.now());
         documentMapper.updateById(document);
+
+        DocumentGroup group = groupMapper.selectByIdAndTenant(
+                document.getDocumentGroupId(), task.getTenantId()
+        );
+        if (group == null) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "逻辑文档不存在");
+        }
+        lifecycleService.publishInitialVersion(document, group);
 
         int completed = taskMapper.completeClaimed(
                 task.getId(), task.getTenantId(), task.getLockVersion()

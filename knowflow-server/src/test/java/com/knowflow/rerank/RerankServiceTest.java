@@ -46,7 +46,7 @@ class RerankServiceTest {
 
     private RagChunk chunk(long id, String content) {
         return new RagChunk(
-                id, 10L, 20L, 1, content, "doc.pdf", "KB", 0.4
+                id, 10L, 20L, 1, content, "doc.pdf", "KB", 0.4, null, null
         );
     }
 }

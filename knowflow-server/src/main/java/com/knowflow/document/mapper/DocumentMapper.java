@@ -16,6 +16,7 @@ public interface DocumentMapper extends BaseMapper<Document> {
             FROM document
             WHERE id = #{id}
               AND tenant_id = #{tenantId}
+              AND deleted_at IS NULL
             """)
     Document selectByIdAndTenant(
             @Param("id") Long id,
@@ -38,9 +39,49 @@ public interface DocumentMapper extends BaseMapper<Document> {
             FROM document
             WHERE knowledge_base_id = #{knowledgeBaseId}
               AND tenant_id = #{tenantId}
+              AND deleted_at IS NULL
               AND status IN ('PENDING', 'PROCESSING')
             """)
     long countActiveByKnowledgeBase(
+            @Param("knowledgeBaseId") Long knowledgeBaseId,
+            @Param("tenantId") Long tenantId
+    );
+
+    @Select("""
+            SELECT *
+            FROM document
+            WHERE document_group_id = #{groupId}
+              AND tenant_id = #{tenantId}
+              AND deleted_at IS NULL
+            ORDER BY version_number DESC, id DESC
+            """)
+    List<Document> selectByGroupAndTenant(
+            @Param("groupId") Long groupId,
+            @Param("tenantId") Long tenantId
+    );
+
+    @Select("""
+            SELECT count(*)
+            FROM document
+            WHERE document_group_id = #{groupId}
+              AND tenant_id = #{tenantId}
+              AND lifecycle_status = 'PUBLISHED'
+              AND deleted_at IS NULL
+            """)
+    long countPublishedByGroup(
+            @Param("groupId") Long groupId,
+            @Param("tenantId") Long tenantId
+    );
+
+    @Select("""
+            SELECT count(*)
+            FROM document
+            WHERE knowledge_base_id = #{knowledgeBaseId}
+              AND tenant_id = #{tenantId}
+              AND lifecycle_status = 'PUBLISHED'
+              AND deleted_at IS NULL
+            """)
+    long countPublishedByKnowledgeBase(
             @Param("knowledgeBaseId") Long knowledgeBaseId,
             @Param("tenantId") Long tenantId
     );
@@ -50,6 +91,7 @@ public interface DocumentMapper extends BaseMapper<Document> {
             FROM document
             WHERE knowledge_base_id = #{knowledgeBaseId}
               AND tenant_id = #{tenantId}
+              AND deleted_at IS NULL
             """)
     List<String> selectStorageKeysByKnowledgeBase(
             @Param("knowledgeBaseId") Long knowledgeBaseId,

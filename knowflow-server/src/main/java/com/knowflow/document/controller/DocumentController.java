@@ -3,8 +3,10 @@ package com.knowflow.document.controller;
 import com.knowflow.common.response.ApiResponse;
 import com.knowflow.common.response.PageResponse;
 import com.knowflow.document.enums.DocumentStatus;
+import com.knowflow.document.service.DocumentGroupService;
 import com.knowflow.document.service.DocumentService;
 import com.knowflow.document.vo.DocumentStatusVO;
+import com.knowflow.document.vo.DocumentVersionVO;
 import com.knowflow.document.vo.DocumentVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -27,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final DocumentGroupService documentGroupService;
 
     @Operation(summary = "知识库文档列表")
     @GetMapping("/knowledge-bases/{knowledgeBaseId:\\d+}/documents")
@@ -55,6 +58,14 @@ public class DocumentController {
     @GetMapping("/documents/{documentId}")
     public ApiResponse<DocumentVO> get(@PathVariable Long documentId) {
         return ApiResponse.success(documentService.get(documentId));
+    }
+
+    @Operation(summary = "文档版本历史")
+    @GetMapping("/documents/{documentId}/versions")
+    public ApiResponse<java.util.List<DocumentVersionVO>> versions(
+            @PathVariable Long documentId
+    ) {
+        return ApiResponse.success(documentGroupService.versions(documentId));
     }
 
     @Operation(summary = "文档处理状态")

@@ -7,12 +7,14 @@ import com.knowflow.common.exception.BusinessException;
 import com.knowflow.common.exception.ErrorCode;
 import com.knowflow.common.response.PageResponse;
 import com.knowflow.document.entity.Document;
+import com.knowflow.document.entity.DocumentGroup;
 import com.knowflow.document.entity.DocumentTask;
 import com.knowflow.document.enums.DocumentStage;
 import com.knowflow.document.enums.DocumentStatus;
 import com.knowflow.document.enums.DocumentTaskStatus;
 import com.knowflow.document.enums.DocumentTaskType;
 import com.knowflow.document.mapper.DocumentChunkMapper;
+import com.knowflow.document.mapper.DocumentGroupMapper;
 import com.knowflow.document.mapper.DocumentMapper;
 import com.knowflow.document.mapper.DocumentTaskMapper;
 import com.knowflow.document.vo.DocumentStatusVO;
@@ -43,9 +45,11 @@ import java.util.Locale;
 public class DocumentService {
 
     private final DocumentMapper documentMapper;
+    private final DocumentGroupMapper groupMapper;
     private final DocumentChunkMapper chunkMapper;
     private final DocumentTaskMapper taskMapper;
     private final KnowledgeBaseMapper knowledgeBaseMapper;
+    private final DocumentLifecycleService lifecycleService;
     private final KnowledgeAccessService accessService;
     private final StorageService storageService;
     private final EmbeddingProvider embeddingProvider;
@@ -70,6 +74,7 @@ public class DocumentService {
         LambdaQueryWrapper<Document> query = new LambdaQueryWrapper<Document>()
                 .eq(Document::getTenantId, context.tenantId())
                 .eq(Document::getKnowledgeBaseId, knowledgeBaseId)
+                .isNull(Document::getDeletedAt)
                 .like(StringUtils.hasText(keyword), Document::getFileName, keyword)
                 .eq(status != null, Document::getStatus, status)
                 .orderByDesc(Document::getCreatedAt);
@@ -117,9 +122,21 @@ public class DocumentService {
 
         StoredFile stored = storageService.store(context.tenantId(), knowledgeBaseId, file);
         try {
+            DocumentGroup group = new DocumentGroup();
+            group.setTenantId(context.tenantId());
+            group.setKnowledgeBaseId(knowledgeBaseId);
+            group.setTitle(safeFileName(file.getOriginalFilename()));
+            group.setLockVersion(0);
+            group.setCreatedBy(actor.userId());
+            groupMapper.insert(group);
+
             Document document = new Document();
             document.setTenantId(context.tenantId());
             document.setKnowledgeBaseId(knowledgeBaseId);
+            document.setDocumentGroupId(group.getId());
+            document.setVersionNumber(1);
+            document.setLifecycleStatus("DRAFT");
+            document.setLockVersion(0);
             document.setFileName(safeFileName(file.getOriginalFilename()));
             document.setFileExt(stored.extension());
             document.setMimeType(file.getContentType() == null
@@ -169,6 +186,10 @@ public class DocumentService {
         if (document.getStatus() != DocumentStatus.FAILED) {
             throw new BusinessException(ErrorCode.CONFLICT, "只有失败文档可以重试");
         }
+        if (!"DRAFT".equals(document.getLifecycleStatus())
+                && !"REJECTED".equals(document.getLifecycleStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, "已发布版本不能直接重试");
+        }
 
         chunkMapper.deleteByDocument(documentId, context.tenantId());
         document.setStatus(DocumentStatus.PENDING);
@@ -209,9 +230,7 @@ public class DocumentService {
                 || document.getStatus() == DocumentStatus.PROCESSING) {
             throw new BusinessException(ErrorCode.CONFLICT, "文档正在处理中，不能删除");
         }
-        String storageKey = document.getStorageKey();
-        documentMapper.deleteById(documentId);
-        storageService.delete(storageKey);
+        lifecycleService.softDelete(document, actor);
     }
 
     private Document requireDocument(Long tenantId, Long documentId) {
@@ -282,7 +301,22 @@ public class DocumentService {
                 document.getCreatedBy(),
                 document.getCreatedAt(),
                 document.getUpdatedAt(),
-                document.getProcessedAt()
+                document.getProcessedAt(),
+                document.getDocumentGroupId(),
+                document.getVersionNumber(),
+                document.getLifecycleStatus(),
+                isCurrentPublished(document)
         );
+    }
+
+    private boolean isCurrentPublished(Document document) {
+        if (document.getDocumentGroupId() == null
+                || !"PUBLISHED".equals(document.getLifecycleStatus())) {
+            return false;
+        }
+        DocumentGroup group = groupMapper.selectByIdAndTenant(
+                document.getDocumentGroupId(), document.getTenantId()
+        );
+        return group != null && document.getId().equals(group.getCurrentPublishedVersionId());
     }
 }

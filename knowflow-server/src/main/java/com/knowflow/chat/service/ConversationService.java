@@ -141,7 +141,9 @@ public class ConversationService {
                         ? ""
                         : String.format("%.4f", source.getRelevanceScore()),
                 "",
-                source.getContentSnippet()
+                source.getContentSnippet(),
+                source.getDocumentGroupId(),
+                source.getDocumentVersionNumber()
         );
     }
 }

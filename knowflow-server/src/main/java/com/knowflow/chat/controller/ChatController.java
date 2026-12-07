@@ -42,7 +42,7 @@ public class ChatController {
             MediaType.TEXT_EVENT_STREAM_VALUE,
             MediaType.APPLICATION_JSON_VALUE
     })
-    public ResponseEntity<?> stream(
+    public ResponseEntity<StreamingResponseBody> stream(
             Authentication authentication,
             @Valid @RequestBody ChatRequest request
     ) {
@@ -50,21 +50,12 @@ public class ChatController {
         CustomUserDetails principal = requirePrincipal(authentication);
         KnowledgeAccessService.Actor actor = accessService.requireActor(context);
 
-        final ChatStreamSession session;
-        try {
-            session = chatStreamService.start(
-                    context.tenantId(),
-                    principal.getUserId(),
-                    actor,
-                    request
-            );
-        } catch (BusinessException ex) {
-            // Client Accept is often text/event-stream; return JSON explicitly so
-            // content negotiation does not fail with HttpMediaTypeNotAcceptableException.
-            return ResponseEntity.status(ex.getErrorCode().getStatus())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(ApiResponse.failure(ex.getErrorCode(), ex.getMessage()));
-        }
+        ChatStreamSession session = chatStreamService.start(
+                context.tenantId(),
+                principal.getUserId(),
+                actor,
+                request
+        );
 
         StreamingResponseBody body = output -> chatStreamService.write(session, output);
         return ResponseEntity.ok()

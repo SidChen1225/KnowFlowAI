@@ -8,6 +8,8 @@ public record RagChunk(
         String content,
         String documentName,
         String knowledgeBaseName,
-        double score
+        double score,
+        Long documentGroupId,
+        Integer versionNumber
 ) {
 }
